@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import AppKit
 
 @main
 struct dockfinityApp: App {
@@ -103,9 +104,41 @@ struct dockfinityApp: App {
 
         isInitialized = true
 
+        GlobalHotKeyManager.shared.registerProfileShortcuts { slot in
+            Task { @MainActor in
+                await applyProfileFromHotKey(slot: slot, context: context)
+            }
+        }
+
         // Check for updates on app launch (silent check)
         Task {
             await updateChecker.checkForUpdates(silent: true)
+        }
+    }
+
+    @MainActor
+    private func applyProfileFromHotKey(slot: Int, context: ModelContext) async {
+        do {
+            let descriptor = FetchDescriptor<Profile>(
+                sortBy: [
+                    SortDescriptor(\Profile.sortOrder),
+                    SortDescriptor(\Profile.creationDate),
+                ]
+            )
+            let profiles = try context.fetch(descriptor).filter { !$0.isDefault }
+
+            guard profiles.indices.contains(slot - 1) else {
+                NSSound.beep()
+                return
+            }
+
+            let profile = profiles[slot - 1]
+            let stateManager = DockStateManager(context: context)
+            try await stateManager.applyProfile(profile)
+            print("✅ Applied profile '\(profile.name)' with ⌥\(slot)")
+        } catch {
+            print("❌ Failed to apply profile from hot key: \(error.localizedDescription)")
+            NSSound.beep()
         }
     }
 }

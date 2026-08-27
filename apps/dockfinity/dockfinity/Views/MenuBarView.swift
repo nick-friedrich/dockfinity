@@ -13,7 +13,10 @@ struct MenuBarView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.openWindow) private var openWindow
     @EnvironmentObject private var updateChecker: UpdateChecker
-    @Query(sort: \Profile.sortOrder) private var profiles: [Profile]
+    @Query(sort: [
+        SortDescriptor(\Profile.sortOrder),
+        SortDescriptor(\Profile.creationDate),
+    ]) private var profiles: [Profile]
     
     @StateObject private var dockStateManager: DockStateManager
     @State private var isApplying = false
@@ -32,7 +35,7 @@ struct MenuBarView: View {
                     .foregroundColor(.secondary)
                     .padding(.vertical, 8)
             } else {
-                ForEach(profiles) { profile in
+                ForEach(Array(profiles.enumerated()), id: \.element.id) { _, profile in
                     Button(action: {
                         Task {
                             await applyProfile(profile)
@@ -48,6 +51,12 @@ struct MenuBarView: View {
                             }
                             
                             Spacer()
+
+                            if let shortcutIndex = shortcutIndex(for: profile) {
+                                Text("⌥\(shortcutIndex)")
+                                    .font(.system(.caption, design: .monospaced))
+                                    .foregroundColor(.secondary)
+                            }
                             
                             if profile.id == dockStateManager.currentProfileID {
                                 Image(systemName: "checkmark")
@@ -180,5 +189,13 @@ struct MenuBarView: View {
             NSApplication.shared.activate(ignoringOtherApps: true)
         }
     }
-}
 
+    private func shortcutIndex(for profile: Profile) -> Int? {
+        guard !profile.isDefault else { return nil }
+        let shortcutProfiles = profiles.filter { !$0.isDefault }.prefix(9)
+        guard let index = shortcutProfiles.firstIndex(where: { $0.id == profile.id }) else {
+            return nil
+        }
+        return index + 1
+    }
+}
