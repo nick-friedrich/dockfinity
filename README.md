@@ -16,7 +16,7 @@ DockFinity lets you create and switch between different Dock configurations. Sav
 
 - Create multiple Dock profiles with different apps, URLs, and folders
 - Quick profile switching from the menu bar
-- Keyboard shortcuts for instant profile changes [COMING SOON]
+- Global keyboard shortcuts for instant profile changes (`⌥1` through `⌥9`)
 - Import/export profiles to share or backup
 - Automatic update notifications from GitHub releases
 - Works completely offline
@@ -24,6 +24,14 @@ DockFinity lets you create and switch between different Dock configurations. Sav
 ## Requirements
 
 - macOS 14.6 or later (after 1.0.0, for 1.0.0 you need macOS 26.0 or later)
+
+## Global shortcuts
+
+Non-default profiles are assigned `⌥1` through `⌥9` in their displayed order.
+The shortcuts work anywhere in macOS while DockFinity is running.
+
+Every push to `main` is built by GitHub Actions. The workflow publishes an
+ad-hoc-signed Apple Silicon app as a downloadable build artifact.
 
 ## License
 

@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 import AppKit
 import UniformTypeIdentifiers
 
@@ -13,6 +14,10 @@ struct SettingsView: View {
     @ObservedObject var appSettings: AppSettings
     @StateObject private var updateChecker = UpdateChecker.shared
     @Environment(\.modelContext) private var modelContext
+    @Query(sort: [
+        SortDescriptor(\Profile.sortOrder),
+        SortDescriptor(\Profile.creationDate),
+    ]) private var profiles: [Profile]
     
     @State private var showingUpdateResult = false
     @State private var updateMessage = ""
@@ -47,6 +52,32 @@ struct SettingsView: View {
                     .padding(.top, 4)
             } header: {
                 Text("Appearance")
+            }
+
+            Section {
+                let shortcutProfiles = profiles.filter { !$0.isDefault }.prefix(9)
+
+                if shortcutProfiles.isEmpty {
+                    Text("Create a non-default profile to enable a shortcut.")
+                        .foregroundColor(.secondary)
+                } else {
+                    ForEach(Array(shortcutProfiles.enumerated()), id: \.element.id) { index, profile in
+                        HStack {
+                            Text(profile.name)
+                            Spacer()
+                            Text("⌥\(index + 1)")
+                                .font(.system(.body, design: .monospaced))
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+
+                Text("Shortcuts work globally while DockFinity is running. The default profile is not assigned a shortcut.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .padding(.top, 4)
+            } header: {
+                Text("Global Shortcuts")
             }
             
             Section {
@@ -115,7 +146,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 450, height: 400)
+        .frame(width: 450, height: 520)
         .navigationTitle("Settings")
         .alert("Import Backup", isPresented: $showingImportConfirmation, presenting: pendingImportURL) { url in
             Button("Cancel", role: .cancel) {
